@@ -83,12 +83,14 @@ void initGrid() {
 }
 
 
-int countNeighbors(int y, int x) {
+static int countNeighbors(const int grid[SIM_Y_SIZE][SIM_X_SIZE], int y, int x) {
     int count = 0;
-    for (int dy = -1; dy <= 1; dy++) {
-        for (int dx = -1; dx <= 1; dx++) {
+    int dy, dx;
+    for (dy = -1; dy <= 1; dy++) {
+        for (dx = -1; dx <= 1; dx++) {
             if (dx == 0 && dy == 0) continue;
-            int ny = y + dy, nx = x + dx;
+            int ny = y + dy;
+            int nx = x + dx;
             if (ny >= 0 && ny < SIM_Y_SIZE && nx >= 0 && nx < SIM_X_SIZE)
                 count += grid[ny][nx];
         }
@@ -96,36 +98,45 @@ int countNeighbors(int y, int x) {
     return count;
 }
 
-void step() {
-    for (int y = 0; y < SIM_Y_SIZE; y++) {
-        for (int x = 0; x < SIM_X_SIZE; x++) {
-            int n = countNeighbors(y, x);
-            if (grid[y][x]) {
-                newGrid[y][x] = (n == 2 || n == 3);
-            } else {
-                newGrid[y][x] = (n == 3);
-            }
+static void step(const int grid[SIM_Y_SIZE][SIM_X_SIZE],
+                 int newGrid[SIM_Y_SIZE][SIM_X_SIZE]) {
+    int y, x;
+    for (y = 0; y < SIM_Y_SIZE; y++) {
+        for (x = 0; x < SIM_X_SIZE; x++) {
+            int n = countNeighbors(grid, y, x);
+            if (grid[y][x])
+                newGrid[y][x] = (n == 2 || n == 3) ? 1 : 0;
+            else
+                newGrid[y][x] = (n == 3) ? 1 : 0;
         }
     }
-
-    for (int y = 0; y < SIM_Y_SIZE; y++)
-        for (int x = 0; x < SIM_X_SIZE; x++)
-            grid[y][x] = newGrid[y][x];
 }
 
-void draw() {
-    for (int y = 0; y < SIM_Y_SIZE; y++)
-        for (int x = 0; x < SIM_X_SIZE; x++)
+static void draw(const int grid[SIM_Y_SIZE][SIM_X_SIZE]) {
+    int y, x;
+    for (y = 0; y < SIM_Y_SIZE; y++) {
+        for (x = 0; x < SIM_X_SIZE; x++) {
             simPutPixel(x, y, grid[y][x]);
+        }
+    }
     simFlush();
 }
 
 void app() {
-    initGrid();
+    int grid[SIM_Y_SIZE][SIM_X_SIZE];
+    int newGrid[SIM_Y_SIZE][SIM_X_SIZE];
+
+    initGrid(grid);
 
     while (!simShouldQuit()) {
-        step();
-        draw();
+        step(grid, newGrid);
+
+        int y, x;
+        for (y = 0; y < SIM_Y_SIZE; y++)
+            for (x = 0; x < SIM_X_SIZE; x++)
+                grid[y][x] = newGrid[y][x];
+
+        draw(grid);
         simDelay(100);
     }
 }
